@@ -2,10 +2,29 @@
 #include <algorithm>   // std::max
 #include <cmath>       // std::round
 #include <cstddef>     // offsetof
+#include <cstdio>      // printf
+#include <cstdlib>     // srand
+#include <ctime>       // time
 
 // How big one window "tile" of the texture is in the world.
 const float WINDOW_WIDTH  = 3.0f;   // units along a wall
 const float FLOOR_HEIGHT  = 3.0f;   // units up a wall
+
+// The city layout
+const int   GRID_SIZE   = 36;      // the city is GRID_SIZE x GRID_SIZE cells
+const float CELL_SIZE   = 6.0f;    // size of one cell in the world
+const float MARGIN      = 0.5f;    // empty space at the edge of each building (makes the gaps)
+const float MIN_HEIGHT  = 10.0f;
+const float MAX_HEIGHT  = 70.0f;
+
+// How many cells wide/deep a building is: mostly 1, sometimes 2, rarely 3
+static int randomSpan()
+{
+    float r = wolf::randFloat();
+    if (r < 0.6f) return 1;
+    if (r < 0.9f) return 2;
+    return 3;
+}
 
 // Adds ONE quad (4 corners = 2 triangles) to the list.
 // uMax / vMax = how many times the texture repeats across / up the quad.
@@ -62,21 +81,17 @@ void City::addCuboid(std::vector<CityVertex>& out,
 
 void City::init()
 {
+    srand(static_cast<unsigned>(time(nullptr)));   // a different city each run
+
     // 1) Shaders (same pair as the floor: position + picture spot + texture)
     m_program = wolf::LoadShaders("data/plane.vsh", "data/plane.fsh");
 
-    // 2) Build the list of vertices: ONE building for now
-    std::vector<CityVertex> verts;
-    addCuboid(verts, -4.0f, -4.0f, 8.0f, 8.0f, 30.0f);
-    m_vertexCount = static_cast<GLsizei>(verts.size());
-
-    // 3) Send them to the GPU and describe how to read them
+    // 2) Create the (still empty) buffer and describe how to read it
     glGenVertexArrays(1, &m_vao);
     glBindVertexArray(m_vao);
 
     glGenBuffers(1, &m_vbo);
     glBindBuffer(GL_ARRAY_BUFFER, m_vbo);
-    glBufferData(GL_ARRAY_BUFFER, verts.size() * sizeof(CityVertex), verts.data(), GL_STATIC_DRAW);
 
     int posAttr = glGetAttribLocation(m_program, "a_position");
     int uvAttr  = glGetAttribLocation(m_program, "a_uv1");
@@ -95,10 +110,77 @@ void City::init()
 
     glBindVertexArray(0);
 
-    // 4) Texture
+    // 3) Texture
     m_pTex = wolf::TextureManager::CreateTexture("data/windows.png");
     m_pTex->SetWrapMode(wolf::Texture::WM_Repeat);
     m_pTex->SetFilterMode(wolf::Texture::FM_TrilinearMipmap, wolf::Texture::FM_Linear);
+
+    // 4) Build the buildings and send them to the buffer
+    generate();
+}
+
+// Builds a brand new random city and uploads it to the GPU.
+// Calling it again replaces the old city.
+void City::generate()
+{
+    std::vector<CityVertex> verts;
+
+    // One flag per cell: is something already built here?
+    std::vector<bool> occupied(GRID_SIZE * GRID_SIZE, false);
+
+    // Does a w x d block of cells starting at (cx, cz) fit inside the grid and on free cells?
+    auto fits = [&](int cx, int cz, int w, int d)
+    {
+        if (cx + w > GRID_SIZE || cz + d > GRID_SIZE) return false;
+        for (int z = cz; z < cz + d; ++z)
+            for (int x = cx; x < cx + w; ++x)
+                if (occupied[z * GRID_SIZE + x]) return false;
+        return true;
+    };
+
+    int buildingCount = 0;
+
+    for (int cz = 0; cz < GRID_SIZE; ++cz)
+    {
+        for (int cx = 0; cx < GRID_SIZE; ++cx)
+        {
+            if (occupied[cz * GRID_SIZE + cx]) continue;   // already part of a bigger building
+
+            // Pick a random size in cells, and shrink it until it fits (1x1 always does)
+            int w = randomSpan();
+            int d = randomSpan();
+            while ((w > 1 || d > 1) && !fits(cx, cz, w, d))
+            {
+                if (w >= d) --w; else --d;
+            }
+
+            // Mark those cells as taken
+            for (int z = cz; z < cz + d; ++z)
+                for (int x = cx; x < cx + w; ++x)
+                    occupied[z * GRID_SIZE + x] = true;
+
+            // Cells -> world units (the city is centered on 0,0)
+            float x      = (cx - GRID_SIZE / 2.0f) * CELL_SIZE + MARGIN;
+            float z      = (cz - GRID_SIZE / 2.0f) * CELL_SIZE + MARGIN;
+            float width  = w * CELL_SIZE - 2.0f * MARGIN;
+            float depth  = d * CELL_SIZE - 2.0f * MARGIN;
+
+            // r*r makes short buildings more common than tall ones
+            float r      = wolf::randFloat();
+            float height = MIN_HEIGHT + (MAX_HEIGHT - MIN_HEIGHT) * r * r;
+
+            addCuboid(verts, x, z, width, depth, height);
+            ++buildingCount;
+        }
+    }
+
+    m_vertexCount = static_cast<GLsizei>(verts.size());
+
+    // Replace whatever was in the buffer with the new city
+    glBindBuffer(GL_ARRAY_BUFFER, m_vbo);
+    glBufferData(GL_ARRAY_BUFFER, verts.size() * sizeof(CityVertex), verts.data(), GL_STATIC_DRAW);
+
+    printf("City generated: %d buildings, %d vertices\n", buildingCount, (int)verts.size());
 }
 
 void City::render(const glm::mat4& view, const glm::mat4& proj)
