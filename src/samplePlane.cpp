@@ -14,6 +14,11 @@ void SamplePlane::init()
 void SamplePlane::update(float dt)
 {
     m_pCam->update(dt);
+
+    bool rDown = m_pApp->isKeyDown('R');
+    if (rDown && !m_rWasDown)      // R just went down this frame
+        m_city.generate();
+    m_rWasDown = rDown;
 }
 
 void SamplePlane::render(int width, int height)

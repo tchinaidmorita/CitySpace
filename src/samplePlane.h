@@ -24,4 +24,5 @@ private:
     City m_city;
     OrbitCamera* m_pCam = nullptr;
     bool         m_initialized = false;   // stops init() from running twice
+    bool m_rWasDown = false;   // was R pressed last frame?
 };
