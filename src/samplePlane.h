@@ -1,6 +1,6 @@
 #pragma once
 #include "../samplefw/Sample.h"
-#include "../samplefw/OrbitCamera.h"
+#include "FPSCamera.h"
 #include "Plane.h"
 #include "City.h"
 
@@ -22,7 +22,7 @@ public:
 private:
     Plane        m_plane;
     City m_city;
-    OrbitCamera* m_pCam = nullptr;
+    FPSCamera*   m_pCam = nullptr;
     bool         m_initialized = false;   // stops init() from running twice
     bool m_rWasDown = false;   // was R pressed last frame?
 };
