@@ -1,0 +1,36 @@
+#pragma once
+#include "../wolf/wolf.h"
+#include <vector>
+
+// One row of the vertex table: a position and a texture coordinate.
+struct CityVertex
+{
+    GLfloat x, y, z;
+    GLfloat u, v;
+};
+
+// All the buildings of the city, stored in ONE vertex buffer.
+class City
+{
+public:
+    City();
+    ~City();
+
+    void init();
+    void render(const glm::mat4& view, const glm::mat4& proj);
+
+private:
+    // Adds the vertices of ONE building (a box standing on the floor) to the list.
+    //   x, z   = the corner with the smallest x and z
+    //   w, d   = width (along X) and depth (along Z)
+    //   h      = height
+    void addCuboid(std::vector<CityVertex>& out,
+                   float x, float z, float w, float d, float h);
+
+    GLuint m_program = 0;
+    GLuint m_vbo = 0;
+    GLuint m_vao = 0;
+    GLsizei m_vertexCount = 0;
+
+    wolf::Texture* m_pTex = nullptr;
+};
