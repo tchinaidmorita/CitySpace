@@ -1,21 +1,25 @@
 #pragma once
 #include "../samplefw/Sample.h"
+#include "../samplefw/OrbitCamera.h"
 #include "Plane.h"
 
 class SamplePlane : public Sample
 {
 public:
-    SamplePlane(wolf::App* pApp) : Sample(pApp, "SamplePlane")
+    SamplePlane(wolf::App* pApp)
+        : Sample(pApp, "SamplePlane"), m_plane(50.0f, 25.0f)
     {
         init();
     }
-    
-    ~SamplePlane() {}
+
+    ~SamplePlane();
 
     void init() override;
     void update(float dt) override;
     void render(int width, int height) override;
 
 private:
-    Plane m_plane{5};
+    Plane        m_plane;
+    OrbitCamera* m_pCam = nullptr;
+    bool         m_initialized = false;   // stops init() from running twice
 };
