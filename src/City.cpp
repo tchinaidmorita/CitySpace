@@ -31,12 +31,13 @@ static int randomSpan()
 static void addQuad(std::vector<CityVertex>& out,
                     const glm::vec3& a, const glm::vec3& b,
                     const glm::vec3& c, const glm::vec3& d,
+                    const glm::vec3& n,          // normal: which way this quad faces
                     float uMax, float vMax)
 {
-    CityVertex va = { a.x, a.y, a.z, 0.0f, 0.0f };
-    CityVertex vb = { b.x, b.y, b.z, uMax, 0.0f };
-    CityVertex vc = { c.x, c.y, c.z, uMax, vMax };
-    CityVertex vd = { d.x, d.y, d.z, 0.0f, vMax };
+    CityVertex va = { a.x, a.y, a.z, n.x, n.y, n.z, 0.0f, 0.0f };
+    CityVertex vb = { b.x, b.y, b.z, n.x, n.y, n.z, uMax, 0.0f };
+    CityVertex vc = { c.x, c.y, c.z, n.x, n.y, n.z, uMax, vMax };
+    CityVertex vd = { d.x, d.y, d.z, n.x, n.y, n.z, 0.0f, vMax };
 
     out.push_back(va); out.push_back(vb); out.push_back(vc);   // triangle 1
     out.push_back(va); out.push_back(vc); out.push_back(vd);   // triangle 2
@@ -68,14 +69,14 @@ void City::addCuboid(std::vector<CityVertex>& out,
     float floors         = std::max(1.0f, std::round(h / FLOOR_HEIGHT));
 
     // The 4 walls (corners go counter-clockwise when you look at the wall from outside)
-    addQuad(out, {x0,y0,z1}, {x1,y0,z1}, {x1,y1,z1}, {x0,y1,z1}, windowsAcrossW, floors);  // front (+Z)
-    addQuad(out, {x1,y0,z0}, {x0,y0,z0}, {x0,y1,z0}, {x1,y1,z0}, windowsAcrossW, floors);  // back  (-Z)
-    addQuad(out, {x1,y0,z1}, {x1,y0,z0}, {x1,y1,z0}, {x1,y1,z1}, windowsAcrossD, floors);  // right (+X)
-    addQuad(out, {x0,y0,z0}, {x0,y0,z1}, {x0,y1,z1}, {x0,y1,z0}, windowsAcrossD, floors);  // left  (-X)
+    addQuad(out, {x0,y0,z1}, {x1,y0,z1}, {x1,y1,z1}, {x0,y1,z1}, {0.0f,0.0f,1.0f},  windowsAcrossW, floors);  // front (+Z)
+    addQuad(out, {x1,y0,z0}, {x0,y0,z0}, {x0,y1,z0}, {x1,y1,z0}, {0.0f,0.0f,-1.0f}, windowsAcrossW, floors);  // back  (-Z)
+    addQuad(out, {x1,y0,z1}, {x1,y0,z0}, {x1,y1,z0}, {x1,y1,z1}, {1.0f,0.0f,0.0f},  windowsAcrossD, floors);  // right (+X)
+    addQuad(out, {x0,y0,z0}, {x0,y0,z1}, {x0,y1,z1}, {x0,y1,z0}, {-1.0f,0.0f,0.0f}, windowsAcrossD, floors);  // left  (-X)
 
     // The roof. u = v = 0 everywhere means "one single spot of the picture"
     // (the wall color), so the roof is a plain color with no windows.
-    addQuad(out, {x0,y1,z0}, {x0,y1,z1}, {x1,y1,z1}, {x1,y1,z0}, 0.0f, 0.0f);
+    addQuad(out, {x0,y1,z0}, {x0,y1,z1}, {x1,y1,z1}, {x1,y1,z0}, {0.0f,1.0f,0.0f},  0.0f, 0.0f);   // roof (+Y)
     // No bottom face: it sits on the floor and nobody sees it.
 }
 
@@ -94,12 +95,19 @@ void City::init()
     glBindBuffer(GL_ARRAY_BUFFER, m_vbo);
 
     int posAttr = glGetAttribLocation(m_program, "a_position");
+    int normAttr = glGetAttribLocation(m_program, "a_normal");
     int uvAttr  = glGetAttribLocation(m_program, "a_uv1");
 
     if (posAttr != -1)
     {
         glVertexAttribPointer(posAttr, 3, GL_FLOAT, GL_FALSE, sizeof(CityVertex), (void*)offsetof(CityVertex, x));
         glEnableVertexAttribArray(posAttr);
+    }
+
+    if (normAttr != -1)
+    {
+        glVertexAttribPointer(normAttr, 3, GL_FLOAT, GL_FALSE, sizeof(CityVertex), (void*)offsetof(CityVertex, nx));
+        glEnableVertexAttribArray(normAttr);
     }
 
     if (uvAttr != -1)
@@ -183,7 +191,7 @@ void City::generate()
     printf("City generated: %d buildings, %d vertices\n", buildingCount, (int)verts.size());
 }
 
-void City::render(const glm::mat4& view, const glm::mat4& proj)
+void City::render(const glm::mat4& view, const glm::mat4& proj, const glm::vec3& lightDir)
 {
     glUseProgram(m_program);
 
@@ -197,6 +205,9 @@ void City::render(const glm::mat4& view, const glm::mat4& proj)
     if (worldLoc != -1) glUniformMatrix4fv(worldLoc, 1, GL_FALSE, &mWorld[0][0]);
     if (viewLoc  != -1) glUniformMatrix4fv(viewLoc,  1, GL_FALSE, &view[0][0]);
     if (projLoc  != -1) glUniformMatrix4fv(projLoc,  1, GL_FALSE, &proj[0][0]);
+
+    int lightLoc = glGetUniformLocation(m_program, "u_lightDir");
+    if (lightLoc != -1) glUniform3fv(lightLoc, 1, &lightDir[0]);
 
     m_pTex->Bind(0);
     if (texLoc != -1) glUniform1i(texLoc, 0);
