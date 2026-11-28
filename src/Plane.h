@@ -12,7 +12,8 @@ public:
     ~Plane();
 
     void init();
-    void render(const glm::mat4& view, const glm::mat4& proj);
+    // lightDir = unit vector pointing TOWARD the sun
+    void render(const glm::mat4& view, const glm::mat4& proj, const glm::vec3& lightDir);
 
 private:
     GLuint m_program = 0;          // compiled shader program
