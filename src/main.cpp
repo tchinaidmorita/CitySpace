@@ -1,37 +1,17 @@
-#include <stdio.h>
-#include <iostream>
-#include <glm/glm.hpp>
 #include "../wolf/wolf.h"
 #include "../samplefw/SampleRunner.h"
-#include "sampleClipSpaceAsColor.h"
-#include "sampleColorBlendOverTime.h"
-#include "sampleVertexAnimation.h"
 #include "SamplePlane.h"
 
-class Week2: public wolf::App
+class Cityscape : public wolf::App
 {
 public:
-    Week2() : App("Week 6")
+    Cityscape() : App("Cityscape")
     {
         m_sampleRunner.addSample(new SamplePlane(this));
     }
 
-    ~Week2()
-    {
-    }
-
     void update(float dt) override
     {
-        if(isKeyDown(' '))
-        {
-            m_lastDown = true;
-        }
-        else if(m_lastDown)
-        {
-            m_sampleRunner.nextSample();
-            m_lastDown = false;
-        }
-
         m_sampleRunner.update(dt);
     }
 
@@ -42,10 +22,10 @@ public:
 
 private:
     SampleRunner m_sampleRunner;
-    bool m_lastDown = false;
 };
 
-int main(int, char**) {
-    Week2 week2;
-    week2.run();
+int main(int, char**)
+{
+    Cityscape app;
+    app.run();
 }
