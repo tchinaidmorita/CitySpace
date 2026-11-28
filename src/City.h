@@ -5,8 +5,9 @@
 // One row of the vertex table: a position and a texture coordinate.
 struct CityVertex
 {
-    GLfloat x, y, z;
-    GLfloat u, v;
+    GLfloat x, y, z;      // position
+    GLfloat nx, ny, nz;   // normal (which way the surface faces)
+    GLfloat u, v;         // texture spot
 };
 
 // All the buildings of the city, stored in ONE vertex buffer.
@@ -18,7 +19,8 @@ public:
 
     void init();
     void generate();   // build a new random city (also used to regenerate it)
-    void render(const glm::mat4& view, const glm::mat4& proj);
+    // lightDir = unit vector pointing TOWARD the sun
+    void render(const glm::mat4& view, const glm::mat4& proj, const glm::vec3& lightDir);
 
 private:
     // Adds the vertices of ONE building (a box standing on the floor) to the list.
