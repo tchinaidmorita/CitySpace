@@ -8,7 +8,7 @@ class SamplePlane : public Sample
 {
 public:
     SamplePlane(wolf::App* pApp)
-        : Sample(pApp, "SamplePlane"), m_plane(50.0f, 25.0f)
+        : Sample(pApp, "SamplePlane"), m_plane(120.0f, 60.0f)
     {
         init();
     }
