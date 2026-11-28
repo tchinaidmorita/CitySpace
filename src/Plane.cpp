@@ -4,8 +4,9 @@
 // One row of the vertex table: a position and a texture coordinate.
 struct PlaneVertex
 {
-    GLfloat x, y, z;
-    GLfloat u, v;
+    GLfloat x, y, z;      // position
+    GLfloat nx, ny, nz;   // normal (which way the surface faces)
+    GLfloat u, v;         // texture spot
 };
 
 Plane::Plane(float halfSize, float tiles)
@@ -33,14 +34,14 @@ void Plane::init()
     const float T = m_tiles;
 
     PlaneVertex verts[] = {
-        // triangle 1
-        { -S, 0, -S, 0, 0 },
-        { -S, 0,  S, 0, T },
-        {  S, 0,  S, T, T },
+        // triangle 1          (x, y, z,  normal,   u, v)  -- the floor faces straight up: (0,1,0)
+        { -S, 0, -S,   0, 1, 0,   0, 0 },
+        { -S, 0,  S,   0, 1, 0,   0, T },
+        {  S, 0,  S,   0, 1, 0,   T, T },
         // triangle 2
-        { -S, 0, -S, 0, 0 },
-        {  S, 0,  S, T, T },
-        {  S, 0, -S, T, 0 },
+        { -S, 0, -S,   0, 1, 0,   0, 0 },
+        {  S, 0,  S,   0, 1, 0,   T, T },
+        {  S, 0, -S,   0, 1, 0,   T, 0 },
     };
     m_vertexCount = 6;
 
@@ -53,12 +54,19 @@ void Plane::init()
     glBufferData(GL_ARRAY_BUFFER, sizeof(verts), verts, GL_STATIC_DRAW);
 
     int posAttr = glGetAttribLocation(m_program, "a_position");
+    int normAttr = glGetAttribLocation(m_program, "a_normal");
     int uvAttr  = glGetAttribLocation(m_program, "a_uv1");
 
     if (posAttr != -1)
     {
         glVertexAttribPointer(posAttr, 3, GL_FLOAT, GL_FALSE, sizeof(PlaneVertex), (void*)offsetof(PlaneVertex, x));
         glEnableVertexAttribArray(posAttr);
+    }
+
+    if (normAttr != -1)
+    {
+        glVertexAttribPointer(normAttr, 3, GL_FLOAT, GL_FALSE, sizeof(PlaneVertex), (void*)offsetof(PlaneVertex, nx));
+        glEnableVertexAttribArray(normAttr);
     }
 
     if (uvAttr != -1)
@@ -75,7 +83,7 @@ void Plane::init()
     m_pTex->SetFilterMode(wolf::Texture::FM_TrilinearMipmap, wolf::Texture::FM_Linear);
 }
 
-void Plane::render(const glm::mat4& view, const glm::mat4& proj)
+void Plane::render(const glm::mat4& view, const glm::mat4& proj, const glm::vec3& lightDir)
 {
     glUseProgram(m_program);
 
@@ -91,6 +99,9 @@ void Plane::render(const glm::mat4& view, const glm::mat4& proj)
     if (projLoc  != -1) glUniformMatrix4fv(projLoc,  1, GL_FALSE, &proj[0][0]);
 
     // Put the texture in slot 0, and tell the shader "u_texture = slot 0"
+    int lightLoc = glGetUniformLocation(m_program, "u_lightDir");
+    if (lightLoc != -1) glUniform3fv(lightLoc, 1, &lightDir[0]);
+
     m_pTex->Bind(0);
     if (texLoc != -1) glUniform1i(texLoc, 0);
 
