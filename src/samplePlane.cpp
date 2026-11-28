@@ -8,6 +8,7 @@ void SamplePlane::init()
     m_plane.init();
     m_city.init();
     m_pCam = new OrbitCamera(m_pApp);
+    m_pCam->focusOn(glm::vec3(-110.0f, 0.0f, -110.0f), glm::vec3(110.0f, 70.0f, 110.0f));
 }
 
 void SamplePlane::update(float dt)
