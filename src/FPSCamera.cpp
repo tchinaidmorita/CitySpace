@@ -36,7 +36,10 @@ void FPSCamera::update(float dt)
         _captureMouse(false);
     else if (!m_mouseCaptured && m_pApp->isLMBDown())
         _captureMouse(true);
-
+    
+    if (m_pApp->isKeyJustDown(GLFW_KEY_TAB))
+        _captureMouse(!m_mouseCaptured);   // toggle: captured <-> released
+    
     // --- Look around ---
     glm::vec2 mousePos = m_pApp->getMousePos();
 
