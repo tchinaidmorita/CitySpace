@@ -2,6 +2,7 @@
 #include "../samplefw/Sample.h"
 #include "../samplefw/OrbitCamera.h"
 #include "Plane.h"
+#include "City.h"
 
 class SamplePlane : public Sample
 {
@@ -20,6 +21,7 @@ public:
 
 private:
     Plane        m_plane;
+    City m_city;
     OrbitCamera* m_pCam = nullptr;
     bool         m_initialized = false;   // stops init() from running twice
 };

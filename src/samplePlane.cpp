@@ -6,6 +6,7 @@ void SamplePlane::init()
     m_initialized = true;
 
     m_plane.init();
+    m_city.init();
     m_pCam = new OrbitCamera(m_pApp);
 }
 
@@ -23,6 +24,7 @@ void SamplePlane::render(int width, int height)
     glm::mat4 proj = m_pCam->getProjMatrix(width, height);
 
     m_plane.render(view, proj);
+    m_city.render(view, proj);
 }
 
 SamplePlane::~SamplePlane()
