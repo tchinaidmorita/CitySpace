@@ -1,5 +1,6 @@
 #pragma once
 #include "../wolf/wolf.h"
+#include "Lighting.h"
 
 // A flat, textured square on the XZ plane (the ground of the city).
 // It owns its own GPU data (VAO/VBO), shader program and texture.
@@ -12,8 +13,7 @@ public:
     ~Plane();
 
     void init();
-    // lightDir = unit vector pointing TOWARD the sun
-    void render(const glm::mat4& view, const glm::mat4& proj, const glm::vec3& lightDir);
+    void render(const glm::mat4& view, const glm::mat4& proj, const Lighting& light);
 
 private:
     GLuint m_program = 0;          // compiled shader program
