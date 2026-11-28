@@ -27,9 +27,10 @@ void SamplePlane::render(int width, int height)
 
     glm::mat4 view = m_pCam->getViewMatrix();
     glm::mat4 proj = m_pCam->getProjMatrix(width, height);
+    glm::vec3 lightDir = glm::normalize(glm::vec3(0.5f, 0.8f, 0.3f));   // direction TOWARD the sun
 
-    m_plane.render(view, proj);
-    m_city.render(view, proj);
+    m_plane.render(view, proj, lightDir);
+    m_city.render(view, proj, lightDir);
 }
 
 SamplePlane::~SamplePlane()
