@@ -17,6 +17,7 @@ public:
     ~City();
 
     void init();
+    void generate();   // build a new random city (also used to regenerate it)
     void render(const glm::mat4& view, const glm::mat4& proj);
 
 private:
