@@ -4,6 +4,7 @@
 #include "Plane.h"
 #include "City.h"
 #include "Lighting.h"
+#include "Sky.h"
 
 class SamplePlane : public Sample
 {
@@ -23,6 +24,7 @@ public:
 private:
     Plane        m_plane;
     City m_city;
+    Sky m_sky;
     FPSCamera*   m_pCam = nullptr;
     bool         m_initialized = false;   // stops init() from running twice
     bool m_rWasDown = false;   // was R pressed last frame?
