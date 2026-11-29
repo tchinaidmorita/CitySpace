@@ -191,7 +191,7 @@ void City::generate()
     printf("City generated: %d buildings, %d vertices\n", buildingCount, (int)verts.size());
 }
 
-void City::render(const glm::mat4& view, const glm::mat4& proj, const glm::vec3& lightDir)
+void City::render(const glm::mat4& view, const glm::mat4& proj, const Lighting& light)
 {
     glUseProgram(m_program);
 
@@ -206,8 +206,12 @@ void City::render(const glm::mat4& view, const glm::mat4& proj, const glm::vec3&
     if (viewLoc  != -1) glUniformMatrix4fv(viewLoc,  1, GL_FALSE, &view[0][0]);
     if (projLoc  != -1) glUniformMatrix4fv(projLoc,  1, GL_FALSE, &proj[0][0]);
 
-    int lightLoc = glGetUniformLocation(m_program, "u_lightDir");
-    if (lightLoc != -1) glUniform3fv(lightLoc, 1, &lightDir[0]);
+    int lightLoc   = glGetUniformLocation(m_program, "u_lightDir");
+    int sunLoc     = glGetUniformLocation(m_program, "u_sunColor");
+    int ambientLoc = glGetUniformLocation(m_program, "u_ambient");
+    if (lightLoc   != -1) glUniform3fv(lightLoc,   1, &light.sunDir[0]);
+    if (sunLoc     != -1) glUniform3fv(sunLoc,     1, &light.sunColor[0]);
+    if (ambientLoc != -1) glUniform3fv(ambientLoc, 1, &light.ambient[0]);
 
     m_pTex->Bind(0);
     if (texLoc != -1) glUniform1i(texLoc, 0);
