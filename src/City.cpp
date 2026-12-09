@@ -32,12 +32,13 @@ static void addQuad(std::vector<CityVertex>& out,
                     const glm::vec3& a, const glm::vec3& b,
                     const glm::vec3& c, const glm::vec3& d,
                     const glm::vec3& n,          // normal: which way this quad faces
-                    float uMax, float vMax)
+                    float uMax, float vMax,
+                    float uOff, float vOff)      // whole-number shift of the texture (see addCuboid)
 {
-    CityVertex va = { a.x, a.y, a.z, n.x, n.y, n.z, 0.0f, 0.0f };
-    CityVertex vb = { b.x, b.y, b.z, n.x, n.y, n.z, uMax, 0.0f };
-    CityVertex vc = { c.x, c.y, c.z, n.x, n.y, n.z, uMax, vMax };
-    CityVertex vd = { d.x, d.y, d.z, n.x, n.y, n.z, 0.0f, vMax };
+    CityVertex va = { a.x, a.y, a.z, n.x, n.y, n.z, uOff, vOff };
+    CityVertex vb = { b.x, b.y, b.z, n.x, n.y, n.z, uOff + uMax, vOff };
+    CityVertex vc = { c.x, c.y, c.z, n.x, n.y, n.z, uOff + uMax, vOff + vMax };
+    CityVertex vd = { d.x, d.y, d.z, n.x, n.y, n.z, uOff, vOff + vMax };
 
     out.push_back(va); out.push_back(vb); out.push_back(vc);   // triangle 1
     out.push_back(va); out.push_back(vc); out.push_back(vd);   // triangle 2
@@ -53,6 +54,7 @@ City::~City()
     if (m_vao != 0)     glDeleteVertexArrays(1, &m_vao);
     if (m_program != 0) glDeleteProgram(m_program);
     if (m_pTex)         wolf::TextureManager::DestroyTexture(m_pTex);
+    if (m_pMask)        wolf::TextureManager::DestroyTexture(m_pMask);
 }
 
 void City::addCuboid(std::vector<CityVertex>& out,
@@ -68,15 +70,20 @@ void City::addCuboid(std::vector<CityVertex>& out,
     float windowsAcrossD = std::max(1.0f, std::round(d / WINDOW_WIDTH));
     float floors         = std::max(1.0f, std::round(h / FLOOR_HEIGHT));
 
+    // A random whole-number shift of the window pattern. Whole numbers keep the windows
+    // lined up, but each building now has a different pattern, so each lights different windows.
+    float uOff = std::floor(wolf::randFloat() * 64.0f);
+    float vOff = std::floor(wolf::randFloat() * 64.0f);
+
     // The 4 walls (corners go counter-clockwise when you look at the wall from outside)
-    addQuad(out, {x0,y0,z1}, {x1,y0,z1}, {x1,y1,z1}, {x0,y1,z1}, {0.0f,0.0f,1.0f},  windowsAcrossW, floors);  // front (+Z)
-    addQuad(out, {x1,y0,z0}, {x0,y0,z0}, {x0,y1,z0}, {x1,y1,z0}, {0.0f,0.0f,-1.0f}, windowsAcrossW, floors);  // back  (-Z)
-    addQuad(out, {x1,y0,z1}, {x1,y0,z0}, {x1,y1,z0}, {x1,y1,z1}, {1.0f,0.0f,0.0f},  windowsAcrossD, floors);  // right (+X)
-    addQuad(out, {x0,y0,z0}, {x0,y0,z1}, {x0,y1,z1}, {x0,y1,z0}, {-1.0f,0.0f,0.0f}, windowsAcrossD, floors);  // left  (-X)
+    addQuad(out, {x0,y0,z1}, {x1,y0,z1}, {x1,y1,z1}, {x0,y1,z1}, {0.0f,0.0f,1.0f},  windowsAcrossW, floors, uOff, vOff);  // front (+Z)
+    addQuad(out, {x1,y0,z0}, {x0,y0,z0}, {x0,y1,z0}, {x1,y1,z0}, {0.0f,0.0f,-1.0f}, windowsAcrossW, floors, uOff, vOff);  // back  (-Z)
+    addQuad(out, {x1,y0,z1}, {x1,y0,z0}, {x1,y1,z0}, {x1,y1,z1}, {1.0f,0.0f,0.0f},  windowsAcrossD, floors, uOff, vOff);  // right (+X)
+    addQuad(out, {x0,y0,z0}, {x0,y0,z1}, {x0,y1,z1}, {x0,y1,z0}, {-1.0f,0.0f,0.0f}, windowsAcrossD, floors, uOff, vOff);  // left  (-X)
 
     // The roof. u = v = 0 everywhere means "one single spot of the picture"
     // (the wall color), so the roof is a plain color with no windows.
-    addQuad(out, {x0,y1,z0}, {x0,y1,z1}, {x1,y1,z1}, {x1,y1,z0}, {0.0f,1.0f,0.0f},  0.0f, 0.0f);   // roof (+Y)
+    addQuad(out, {x0,y1,z0}, {x0,y1,z1}, {x1,y1,z1}, {x1,y1,z0}, {0.0f,1.0f,0.0f},  0.0f, 0.0f, 0.0f, 0.0f);   // roof (+Y)
     // No bottom face: it sits on the floor and nobody sees it.
 }
 
@@ -85,7 +92,7 @@ void City::init()
     srand(static_cast<unsigned>(time(nullptr)));   // a different city each run
 
     // 1) Shaders (same pair as the floor: position + picture spot + texture)
-    m_program = wolf::LoadShaders("data/plane.vsh", "data/plane.fsh");
+    m_program = wolf::LoadShaders("data/plane.vsh", "data/city.fsh");
 
     // 2) Create the (still empty) buffer and describe how to read it
     glGenVertexArrays(1, &m_vao);
@@ -123,7 +130,12 @@ void City::init()
     m_pTex->SetWrapMode(wolf::Texture::WM_Repeat);
     m_pTex->SetFilterMode(wolf::Texture::FM_TrilinearMipmap, wolf::Texture::FM_Linear);
 
-    // 4) Build the buildings and send them to the buffer
+    // 4) The mask: which parts of the picture are glass
+    m_pMask = wolf::TextureManager::CreateTexture("data/windows_mask.png");
+    m_pMask->SetWrapMode(wolf::Texture::WM_Repeat);
+    m_pMask->SetFilterMode(wolf::Texture::FM_TrilinearMipmap, wolf::Texture::FM_Linear);
+
+    // 5) Build the buildings and send them to the buffer
     generate();
 }
 
@@ -213,7 +225,14 @@ void City::render(const glm::mat4& view, const glm::mat4& proj, const Lighting& 
     if (sunLoc     != -1) glUniform3fv(sunLoc,     1, &light.sunColor[0]);
     if (ambientLoc != -1) glUniform3fv(ambientLoc, 1, &light.ambient[0]);
 
-    m_pTex->Bind(0);
+    int maskLoc  = glGetUniformLocation(m_program, "u_mask");
+    int lightsLoc = glGetUniformLocation(m_program, "u_windowLights");
+    if (lightsLoc != -1) glUniform1f(lightsLoc, light.windowLights);
+
+    m_pMask->Bind(1);                              // the mask goes in slot 1...
+    if (maskLoc != -1) glUniform1i(maskLoc, 1);    // ...and u_mask reads slot 1
+
+    m_pTex->Bind(0);                               // the windows picture stays in slot 0
     if (texLoc != -1) glUniform1i(texLoc, 0);
 
     glBindVertexArray(m_vao);
