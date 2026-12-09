@@ -10,6 +10,7 @@ struct Lighting
     glm::vec3 sunColor;    // color AND strength of the sunlight (black at night)
     glm::vec3 ambient;     // the base light that reaches everything
     float     daylight;    // 0 = full night, 1 = full day
+    float     windowLights; // 0..1 = fraction of the windows that have their light on
 };
 
 // timeOfDay goes from 0 to 1 and then starts again:
@@ -21,11 +22,23 @@ inline Lighting computeLighting(float timeOfDay)
 
     // The sun travels along a circle: east (+X) -> up -> west (-X) -> under the floor.
     float angle = glm::radians(360.0f) * timeOfDay;
-    l.sunDir = glm::normalize(glm::vec3(std::cos(angle), std::sin(angle), 0.3f));
+    // The sun rises behind the starting camera (+Z is "east"), passes over the city,
+    // and sets in front of it (-Z is "west"). A small side tilt keeps noon from being exactly overhead.
+    const float SUN_SIDE_TILT = 0.15f;
+    l.sunDir = glm::normalize(glm::vec3(SUN_SIDE_TILT, std::sin(angle), std::cos(angle)));
 
     float height = l.sunDir.y;   // 1 = high in the sky, 0 = on the horizon, negative = night
 
     l.daylight = glm::clamp(height * 4.0f, 0.0f, 1.0f);
+
+    // Window lights: some come on around sunset, then most go off as the night goes on,
+    // and the last ones go off at sunrise.
+    const float EVENING_LIGHTS  = 0.35f;   // fraction of the windows lit just after sunset
+    const float LATE_NIGHT_KEEP = 0.20f;   // how much of that is still lit at midnight
+    float turnOn  = glm::smoothstep(0.47f, 0.57f, timeOfDay);          // around sunset
+    float turnOff = glm::smoothstep(0.55f, 0.78f, timeOfDay);          // towards midnight
+    float dawn    = 1.0f - glm::smoothstep(0.93f, 0.99f, timeOfDay);   // towards sunrise
+    l.windowLights = EVENING_LIGHTS * turnOn * (1.0f - (1.0f - LATE_NIGHT_KEEP) * turnOff) * dawn;
 
     // Low sun = orange, high sun = white
     float warm = glm::clamp(height * 2.5f, 0.0f, 1.0f);
