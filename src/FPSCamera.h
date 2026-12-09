@@ -13,7 +13,8 @@ public:
     void update(float dt);
     glm::mat4 getViewMatrix() const;
     glm::mat4 getProjMatrix(int width, int height) const;
-    glm::vec3 getPosition() const { return m_position; }
+    glm::vec3 getPosition() const { return m_position; };
+    void setPosition(const glm::vec3& position) { m_position = position; }
 
 private:
     glm::vec3 _getForward() const;   // where the camera looks
@@ -22,7 +23,7 @@ private:
 
     wolf::App* m_pApp;
 
-    glm::vec3 m_position = glm::vec3(0.0f, 50.0f, 150.0f);   // start above the city, looking at it
+    glm::vec3 m_position = glm::vec3(0.0f, 70.0f, 200.0f);
     float m_yaw   = 0.0f;                  // turn left/right (radians). 0 = looking down -Z
     float m_pitch = glm::radians(-20.0f);  // look up/down (radians)
 
