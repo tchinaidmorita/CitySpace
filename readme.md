@@ -1,16 +1,20 @@
 # Cityscape (CS-4350, Assignment)
 
-Name: Tamires Morita    Student number: 0379901
+Name: [your name]    Student number: [your number]
 
-## Extra aspect chosen: Lighting
+## Extra aspects chosen
 
-### What I did
+My main extra is **Lighting**. I also did **Road Generation** and **Collision Detection**.
+
+---
+
+### 1. Lighting (main extra)
 
 **Required lighting**
-- **Ambient + diffuse lighting** on the buildings and the ground. Every vertex has a normal, and the fragment shader
-  lights each pixel from the angle between the surface and the sun.
-- **The sun moves from east to west.** A time of day (a full day lasts 60 seconds) moves the sun along an arc. We can speed it by pressing T.
-  East is the +Z direction and west is the -Z direction (see "Compass" below).
+- **Ambient + diffuse lighting** on the buildings, the roads and the ground. Every vertex has a normal, and the
+  fragment shader lights each pixel from the angle between the surface and the sun.
+- **The sun moves from east to west.** A time of day (a full day lasts 60 seconds) moves the sun along an arc.
+  Hold **T** to speed it up. East is the +Z direction and west is the -Z direction (see "Compass" below).
   The sun color changes with its height: white when high, orange near the horizon, and none at night.
   The ambient light changes from soft gray (day) to dark blue (night), so the city gets darker as the sun goes down.
 
@@ -23,13 +27,46 @@ Name: Tamires Morita    Student number: 0379901
 - **Sky:** drawn as a full-screen gradient (horizon to zenith) in its own shader. It has a sunrise and sunset glow
   and a visible sun disc, and it fades to a dark blue night.
 - **Window lights:** the same mask is used to light up windows at night. Each window has its own random number, so
-  some come on around sunset, most go off again as the night goes on, and the last ones go off at sunrise.
-  Each building has a different window pattern, so the lit windows are different on every building.
+  windows turn on one by one. About a third of them are on just after sunset, most go off again as the night goes
+  on (a few stay on at midnight), and the last ones go off at sunrise. Each building has a different window
+  pattern, so the lit windows are different on every building.
+
+---
+
+### 2. Road Generation
+
+- Every 6th row and column of the grid is a road (roads also run around the edge of the city). The buildings fill
+  the blocks between the roads. A building never covers a road and never reaches across one.
+- Roads are drawn as flat squares with their own texture (`road.png`): dark asphalt with a dashed white center
+  line. The line is turned for roads that run along X, and the intersections use plain asphalt, so there is no line
+  across them.
+- The ground texture (`ground.png`, concrete) is used for everything that is not road, so it works as the pavement
+  around the blocks.
+- Not done: signposts and lamp-posts.
+
+---
+
+### 3. Collision Detection
+
+- Every building stores a box (its smallest and largest x, y and z). The boxes are rebuilt every time the city is
+  generated, so **R** keeps working.
+- The camera is treated as a ball with a radius of 1 unit. Every frame, if the ball touches a building, it is pushed
+  out along the direction away from the closest point of the building's box.
+- Because the camera is only pushed away from the wall, and not stopped, the part of the movement that goes along the
+  wall is kept, so **the camera slides along walls and corners** instead of sticking.
+- The camera also cannot go under the ground, and if a new city is generated with the camera inside a building, the
+  camera is moved out through the nearest face.
+- The 1-unit gaps between neighbouring buildings are narrower than the camera, so the camera can't enter them.
+  The roads are wide enough.
+
+---
 
 ## Core features
-- Buildings are cuboids with a window texture. The texture repeats by the building's size, so windows keep their size.
-- The city is a 36 x 36 grid of cells. A building covers 1 to 3 cells in each direction, with random heights, so
-  the sizes are all different. The city has about 600 buildings (the count is printed in the console).
+- Buildings are cuboids with a window texture. The texture repeats by the building's size, so the windows keep the
+  same size on every building.
+- The city is a 43 x 43 grid of cells. A building covers 1 to 3 cells in each direction, with a random height, so
+  the sizes are all different. The city has roughly 650 to 730 buildings, depending on the random layout (the exact
+  number is printed in the console each time a city is generated).
 - All the buildings are stored in **one vertex buffer** and drawn with one draw call.
 - **R** generates a new random city.
 - First-person camera: the mouse looks around, **W / S** move along the view direction, **A / D** move along the
@@ -50,6 +87,8 @@ The sun rises in the east (+Z, behind the starting camera position), passes over
 (-Z, in front of the starting position).
 
 ## Notes
-- The ground and window textures were generated by a script for this project (they are not from an external source).
-- Code organization: `Plane` (ground), `City` (buildings), `Sky` (background), `FPSCamera`, `Lighting` (everything
-  that depends on the time of day), and `SamplePlane` (the scene that connects them).
+- The ground, road and window textures (and the window mask) were generated by a script for this project (they are
+  not from an external source).
+- Code organization: `CityLayout.h` (the grid and road numbers shared by everything), `Plane` (ground), `Roads`,
+  `City` (buildings and their collision boxes), `Sky` (background), `FPSCamera`, `Lighting` (everything that depends on
+  the time of day), and `SamplePlane` (the scene that connects them).
