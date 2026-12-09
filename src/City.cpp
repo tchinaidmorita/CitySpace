@@ -143,6 +143,7 @@ void City::init()
 void City::generate()
 {
     std::vector<CityVertex> verts;
+    m_boxes.clear();   // forget the old city's buildings
 
     // One flag per cell: is something already built here?
     std::vector<bool> occupied(GRID_SIZE * GRID_SIZE, false);
@@ -196,6 +197,7 @@ void City::generate()
             float height = MIN_HEIGHT + (MAX_HEIGHT - MIN_HEIGHT) * r * r;
 
             addCuboid(verts, x, z, width, depth, height);
+            m_boxes.push_back({ glm::vec3(x, 0.0f, z), glm::vec3(x + width, height, z + depth) });
             ++buildingCount;
         }
     }
@@ -207,6 +209,49 @@ void City::generate()
     glBufferData(GL_ARRAY_BUFFER, verts.size() * sizeof(CityVertex), verts.data(), GL_STATIC_DRAW);
 
     printf("City generated: %d buildings, %d vertices\n", buildingCount, (int)verts.size());
+}
+
+// Moves a camera (a sphere of this radius at 'pos') out of any building it touches.
+// Pushing it out along the wall, instead of just stopping it, is what makes it slide along walls.
+glm::vec3 City::resolveCollision(glm::vec3 pos, float radius) const
+{
+    // Two passes, so a push away from one building can't leave us inside the next one
+    for (int pass = 0; pass < 2; ++pass)
+    {
+        for (const Box& b : m_boxes)
+        {
+            // The point of the box that is closest to the camera
+            glm::vec3 closest = glm::clamp(pos, b.min, b.max);
+            glm::vec3 diff = pos - closest;
+            float distSq = glm::dot(diff, diff);
+
+            if (distSq >= radius * radius) continue;   // not touching this building
+
+            if (distSq > 0.000001f)
+            {
+                // Touching: move away from the building until exactly 'radius' apart
+                pos = closest + diff * (radius / std::sqrt(distSq));
+            }
+            else
+            {
+                // The center of the camera is INSIDE the box (for example, after pressing R):
+                // leave through the nearest face (the bottom face is the ground, so skip it)
+                float toMinX = pos.x - b.min.x, toMaxX = b.max.x - pos.x;
+                float toMinZ = pos.z - b.min.z, toMaxZ = b.max.z - pos.z;
+                float toTop  = b.max.y - pos.y;
+                float best = std::min({ toMinX, toMaxX, toMinZ, toMaxZ, toTop });
+
+                if      (best == toMinX) pos.x = b.min.x - radius;
+                else if (best == toMaxX) pos.x = b.max.x + radius;
+                else if (best == toMinZ) pos.z = b.min.z - radius;
+                else if (best == toMaxZ) pos.z = b.max.z + radius;
+                else                     pos.y = b.max.y + radius;
+            }
+        }
+    }
+
+    pos.y = std::max(pos.y, radius);   // and don't go under the ground
+    return pos;
 }
 
 void City::render(const glm::mat4& view, const glm::mat4& proj, const Lighting& light)

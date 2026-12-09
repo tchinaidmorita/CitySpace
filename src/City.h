@@ -11,6 +11,13 @@ struct CityVertex
     GLfloat u, v;         // texture spot
 };
 
+// The space a building takes up (used for collision).
+struct Box
+{
+    glm::vec3 min;   // smallest x, y, z
+    glm::vec3 max;   // largest x, y, z
+};
+
 // All the buildings of the city, stored in ONE vertex buffer.
 class City
 {
@@ -20,6 +27,10 @@ public:
 
     void init();
     void generate();   // build a new random city (also used to regenerate it)
+
+    // Collision: if a sphere (the camera) at 'pos' is touching a building, returns the nearest
+    // position where it is not. Used every frame to keep the camera out of the buildings.
+    glm::vec3 resolveCollision(glm::vec3 pos, float radius) const;
     void render(const glm::mat4& view, const glm::mat4& proj, const Lighting& light);
 
 private:
@@ -29,6 +40,8 @@ private:
     //   h      = height
     void addCuboid(std::vector<CityVertex>& out,
                    float x, float z, float w, float d, float h);
+
+    std::vector<Box> m_boxes;   // one box per building, rebuilt by generate()
 
     GLuint m_program = 0;
     GLuint m_vbo = 0;
