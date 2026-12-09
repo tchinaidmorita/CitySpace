@@ -1,4 +1,5 @@
 #include "City.h"
+#include "CityLayout.h"   // GRID_SIZE, CELL_SIZE, roads
 #include <algorithm>   // std::max
 #include <cmath>       // std::round
 #include <cstddef>     // offsetof
@@ -11,8 +12,6 @@ const float WINDOW_WIDTH  = 3.0f;   // units along a wall
 const float FLOOR_HEIGHT  = 3.0f;   // units up a wall
 
 // The city layout
-const int   GRID_SIZE   = 36;      // the city is GRID_SIZE x GRID_SIZE cells
-const float CELL_SIZE   = 6.0f;    // size of one cell in the world
 const float MARGIN      = 0.5f;    // empty space at the edge of each building (makes the gaps)
 const float MIN_HEIGHT  = 10.0f;
 const float MAX_HEIGHT  = 70.0f;
@@ -147,6 +146,13 @@ void City::generate()
 
     // One flag per cell: is something already built here?
     std::vector<bool> occupied(GRID_SIZE * GRID_SIZE, false);
+
+    // The road cells are "taken" from the start, so no building is built on a road
+    // (and, because of the fits() check, no building can reach across one).
+    for (int z = 0; z < GRID_SIZE; ++z)
+        for (int x = 0; x < GRID_SIZE; ++x)
+            if (isRoadIndex(x) || isRoadIndex(z))
+                occupied[z * GRID_SIZE + x] = true;
 
     // Does a w x d block of cells starting at (cx, cz) fit inside the grid and on free cells?
     auto fits = [&](int cx, int cz, int w, int d)
