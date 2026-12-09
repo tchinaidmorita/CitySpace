@@ -5,12 +5,13 @@
 #include "City.h"
 #include "Lighting.h"
 #include "Sky.h"
+#include "Roads.h"
 
 class SamplePlane : public Sample
 {
 public:
     SamplePlane(wolf::App* pApp)
-        : Sample(pApp, "SamplePlane"), m_plane(120.0f, 60.0f)
+        : Sample(pApp, "SamplePlane"), m_plane(140.0f, 70.0f)
     {
         init();
     }
@@ -22,6 +23,7 @@ public:
     void render(int width, int height) override;
 
 private:
+    Roads m_roads;
     Plane        m_plane;
     City m_city;
     Sky m_sky;

@@ -6,6 +6,7 @@ void SamplePlane::init()
     m_initialized = true;
 
     m_plane.init();
+    m_roads.init();
     m_city.init();
     m_sky.init();
     m_pCam = new FPSCamera(m_pApp);
@@ -14,6 +15,10 @@ void SamplePlane::init()
 void SamplePlane::update(float dt)
 {
     m_pCam->update(dt);
+    
+    // Keep the camera out of the buildings (it is a ball of this radius)
+    const float CAMERA_RADIUS = 1.0f;
+    m_pCam->setPosition(m_city.resolveCollision(m_pCam->getPosition(), CAMERA_RADIUS));
 
     bool rDown = m_pApp->isKeyDown('R');
     if (rDown && !m_rWasDown)      // R just went down this frame
@@ -35,6 +40,7 @@ void SamplePlane::render(int width, int height)
 
     m_sky.render(view, proj, light);    // first: it is the background
     m_plane.render(view, proj, light);
+    m_roads.render(view, proj, light);
     m_city.render(view, proj, light);
 }
 
