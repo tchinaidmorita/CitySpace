@@ -35,5 +35,6 @@ private:
     GLuint m_vao = 0;
     GLsizei m_vertexCount = 0;
 
-    wolf::Texture* m_pTex = nullptr;
+    wolf::Texture* m_pTex = nullptr;    // the windows picture
+    wolf::Texture* m_pMask = nullptr;   // black and white: white = glass, black = wall
 };
