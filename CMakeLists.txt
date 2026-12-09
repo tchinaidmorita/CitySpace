@@ -63,7 +63,8 @@ add_definitions(-DASSIMP_BUILD_NO_X_IMPORTER
                 -DASSIMP_BUILD_NO_M3D_IMPORTER
                 -DASSIMP_BUILD_NO_STEP_IMPORTER
                 -DASSIMP_BUILD_NO_BLEND_IMPORTER)
-
+                
+set(GLFW_BUILD_DOCS OFF CACHE BOOL "" FORCE)
 add_subdirectory(thirdparty/glfw)
 add_subdirectory(thirdparty/glm)
 add_subdirectory(thirdparty/assimp)
